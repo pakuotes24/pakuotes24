@@ -522,12 +522,36 @@ function renderSyncPage() {
       <p class="muted small">Kaip susikurti Supabase projektą – žr. README.md faile (užtrunka ~10 min., vieną kartą).</p>
     </section>`}`;
 }
+// Priima "https://xxx.supabase.co", "xxx.supabase.co" arba tik projekto kodą "xxx".
+function normalizeUrl(u) {
+  u = u.trim().replace(/\/+$/, '');
+  if (/^[a-z0-9]{15,30}$/i.test(u)) return `https://${u.toLowerCase()}.supabase.co`;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.replace(/^http:\/\//i, 'https://').replace(/\/(rest|auth)\/v1.*$/, '');
+}
+function isSecretKey(k) {
+  if (/^sb_secret_/i.test(k)) return true;
+  try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; }
+  catch { return false; }
+}
 async function doLogin() {
-  const url = $('#sy-url').value.trim(), key = $('#sy-key').value.trim();
+  let url = $('#sy-url').value.trim();
+  const key = $('#sy-key').value.trim();
   const email = $('#sy-email').value.trim(), pass = $('#sy-pass').value;
   const err = $('#sy-err');
   err.hidden = true;
-  if (!/^https:\/\//.test(url) || !key || !email || !pass) { err.textContent = 'Užpildykite visus laukus.'; err.hidden = false; return; }
+  const fail = (msg, el) => { err.textContent = msg; err.hidden = false; el?.focus(); };
+  if (!url) return fail('Įveskite Supabase projekto adresą.', $('#sy-url'));
+  if (!key) return fail('Įveskite viešą raktą (anon / publishable).', $('#sy-key'));
+  if (!email) return fail('Įveskite el. paštą.', $('#sy-email'));
+  if (!pass) return fail('Įveskite slaptažodį.', $('#sy-pass'));
+  if (isSecretKey(key)) {
+    $('#sy-key').value = '';
+    return fail('Tai SLAPTAS raktas (secret / service_role) – jo čia naudoti negalima, jis duoda pilną prieigą prie visos duomenų bazės. ' +
+      'Supabase → Project Settings → API Keys nukopijuokite „publishable“ (sb_publishable_…) arba „anon public“ raktą.', $('#sy-key'));
+  }
+  url = normalizeUrl(url);
+  $('#sy-url').value = url;
   S.setConfig({ url, key, email });
   try {
     await S.login(email, pass);

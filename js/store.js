@@ -178,8 +178,14 @@ export async function login(email, password) {
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
+    const code = j.error_code || j.code || '';
+    const text = String(j.error_description || j.msg || j.message || '');
+    if (code === 'email_not_confirmed' || /not confirmed/i.test(text))
+      throw new Error('El. paštas nepatvirtintas. Supabase → Authentication → Users: sukurkite vartotoją su pažymėtu „Auto Confirm User“.');
+    if (r.status === 401 || /api key/i.test(text))
+      throw new Error('Netinkamas raktas. Patikrinkite, ar nukopijavote visą „publishable“ / „anon public“ raktą.');
     if (r.status === 400) throw new Error('Neteisingas el. paštas arba slaptažodis.');
-    throw new Error(j.error_description || j.msg || j.message || 'Klaida ' + r.status);
+    throw new Error(text || 'Klaida ' + r.status);
   }
   saveSession(j, email);
   await sync();
@@ -224,6 +230,8 @@ async function rest(path, { method = 'GET', body, prefer } = {}) {
   }
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
+    if (j.code === '42P01' || j.code === 'PGRST205' || /records/.test(j.message || '') && /not find|does not exist/i.test(j.message || ''))
+      throw new Error('Duomenų bazėje nėra lentelės „records“. Paleiskite supabase.sql per Supabase → SQL Editor.');
     throw new Error(j.message || 'Serverio klaida ' + r.status);
   }
   return method === 'GET' ? r.json() : null;
