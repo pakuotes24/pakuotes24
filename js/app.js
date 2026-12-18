@@ -779,7 +779,7 @@ function openProductSheet(existing) {
     <div class="field"><span>Nuotrauka svetainei (nebūtina)</span>
       <div id="p-photo"></div>
       <label class="btn block file-btn">${icon('camera')} Fotografuoti / pasirinkti nuotrauką
-        <input id="p-photo-input" type="file" accept="image/*" hidden></label>
+        <input id="p-photo-input" type="file" accept="image/png,image/webp,image/*" hidden></label>
     </div>
     <div class="row2">
       <label class="field"><span>Savikaina už vnt., €</span><input id="p-cost" inputmode="decimal" value="${inVal(p.cost)}" autocomplete="off"></label>
@@ -814,7 +814,7 @@ function openProductSheet(existing) {
     $('#p-photo-input', sheet).addEventListener('change', async e => {
       const fi = e.target.files[0];
       if (!fi) return;
-      try { newPhoto = await fileToStored(fi, 1000); showPhoto(); }
+      try { newPhoto = await photoToStored(fi); showPhoto(); }
       catch (err) { toast(err.message || 'Nepavyko įkelti nuotraukos'); }
     });
     showPhoto();
@@ -956,6 +956,22 @@ function readDataURL(file) {
     r.onerror = () => reject(r.error);
     r.readAsDataURL(file);
   });
+}
+// Prekės nuotrauka svetainei: permatomas fonas išlieka (PNG/WebP, ne JPEG).
+async function photoToStored(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Pasirinkite nuotrauką');
+  const img = await loadImg(file);
+  const max = 900;
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  let dataUrl = c.toDataURL('image/webp', 0.85);
+  let mime = 'image/webp';
+  if (!dataUrl.startsWith('data:image/webp')) { dataUrl = c.toDataURL('image/png'); mime = 'image/png'; }
+  if (dataUrl.length > 2.5 * 1024 * 1024) throw new Error('Nuotrauka per didelė');
+  return { name: file.name, mime, dataUrl };
 }
 async function fileToStored(file, max = 1600) {
   if (file.type.startsWith('image/')) {

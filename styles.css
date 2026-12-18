@@ -279,7 +279,7 @@ input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srg
 
 .file-btn { position: relative; }
 .file-prev { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.file-prev img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.file-prev img { width: 96px; height: 96px; object-fit: cover; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; border-radius: 10px; border: 1px solid var(--line); }
 .file-prev .pdf { display: flex; align-items: center; gap: 6px; flex: 1; }
 
 .sync-state { padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: .92rem; }
