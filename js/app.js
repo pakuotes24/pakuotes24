@@ -371,7 +371,7 @@ function renderProducts() {
     const low = v < set.lowStock;
     return `<button class="card prod ${p.active === false ? 'inactive' : ''}" data-act="product" data-id="${p.id}">
       <div class="prod-top">
-        <div><div class="prod-size">${esc(p.size)} <span class="muted small">mm</span></div><div class="muted small mono">${esc(p.sku)}</div></div>
+        <div><div class="prod-size">${esc(p.size)} <span class="muted small">mm</span></div><div class="muted small mono">${esc(p.sku)}</div>${p.name ? `<div class="muted small">${esc(p.name)}</div>` : ''}</div>
         <div class="stock ${low ? 'low' : ''}">${low ? icon('alert') : ''}${qty(v)} <small>vnt.</small></div>
       </div>
       <div class="prod-prices">
@@ -765,13 +765,21 @@ function deleteWithUndo(id, msg) {
 function openProductSheet(existing) {
   const st = stockMap();
   const p = existing ? { ...existing, prices: { ...(existing.prices || {}) } }
-    : { size: '', sku: '', cost: null, prices: {}, active: true, order: products().length + 1 };
+    : { size: '', sku: '', name: '', photoId: null, cost: null, prices: {}, active: true, order: products().length + 1 };
+  let photo = p.photoId ? S.get(p.photoId) : null;
+  let newPhoto = null;
   const curStock = existing ? st[existing.id] || 0 : 0;
   const skuAuto = !existing || p.sku === skuFromSize(p.size);
   const body = `
     <div class="row2">
       <label class="field"><span>Dydis, mm</span><input id="p-size" value="${esc(p.size)}" placeholder="350x450+50" autocomplete="off" autocapitalize="off"></label>
       <label class="field"><span>SKU</span><input id="p-sku" value="${esc(p.sku)}" placeholder="VOK-350x450-50" autocomplete="off" autocapitalize="characters" class="mono"></label>
+    </div>
+    <label class="field"><span>Pavadinimas svetainėje (nebūtina)</span><input id="p-name" value="${esc(p.name || '')}" placeholder="Kurjeriniai vokeliai 350×450 mm" autocomplete="off"></label>
+    <div class="field"><span>Nuotrauka svetainei (nebūtina)</span>
+      <div id="p-photo"></div>
+      <label class="btn block file-btn">${icon('camera')} Fotografuoti / pasirinkti nuotrauką
+        <input id="p-photo-input" type="file" accept="image/*" hidden></label>
     </div>
     <div class="row2">
       <label class="field"><span>Savikaina už vnt., €</span><input id="p-cost" inputmode="decimal" value="${inVal(p.cost)}" autocomplete="off"></label>
@@ -797,6 +805,19 @@ function openProductSheet(existing) {
     });
     sheet.addEventListener('input', hints);
     hints();
+    function showPhoto() {
+      const ph = newPhoto || photo;
+      $('#p-photo', sheet).innerHTML = ph ? `<div class="file-prev"><img src="${ph.dataUrl}" alt="Prekės nuotrauka">
+        <button type="button" class="btn small" id="p-rmphoto">Pašalinti</button></div>` : '';
+      $('#p-rmphoto', sheet)?.addEventListener('click', () => { newPhoto = null; photo = null; showPhoto(); });
+    }
+    $('#p-photo-input', sheet).addEventListener('change', async e => {
+      const fi = e.target.files[0];
+      if (!fi) return;
+      try { newPhoto = await fileToStored(fi, 1000); showPhoto(); }
+      catch (err) { toast(err.message || 'Nepavyko įkelti nuotraukos'); }
+    });
+    showPhoto();
     $('#p-save', sheet).onclick = () => {
       const size = sizeEl.value.trim();
       const cost = num(costEl.value);
@@ -804,8 +825,12 @@ function openProductSheet(existing) {
       if (isNaN(cost) || cost < 0) { toast('Įveskite savikainą'); costEl.focus(); return; }
       const prices = {};
       for (const n of PACKS) { const v = num($('#p-pr-' + n, sheet).value); if (v > 0) prices[n] = r2(v); }
+      let photoId = photo ? photo.id : null;
+      if (newPhoto) photoId = S.put('file', newPhoto).id;
+      if (p.photoId && p.photoId !== photoId) S.remove(p.photoId);
       const rec = S.put('product', {
         ...p, size, sku: skuEl.value.trim() || skuFromSize(size), cost: r4(cost), prices,
+        name: $('#p-name', sheet).value.trim(), photoId,
         active: $('#p-active', sheet).checked,
       });
       const newStock = parseInt($('#p-stock', sheet).value, 10);
@@ -932,10 +957,9 @@ function readDataURL(file) {
     r.readAsDataURL(file);
   });
 }
-async function fileToStored(file) {
+async function fileToStored(file, max = 1600) {
   if (file.type.startsWith('image/')) {
     const img = await loadImg(file);
-    const max = 1600;
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
     const c = document.createElement('canvas');

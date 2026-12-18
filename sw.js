@@ -1,5 +1,5 @@
 // Pakeitus failus, padidinkite versiją – telefonai parsisiųs naują programos versiją.
-const VERSION = 'p24-v5';
+const VERSION = 'p24-v6';
 const ASSETS = [
   './', './index.html', './styles.css', './js/app.js', './js/store.js', './manifest.webmanifest',
   './icons/favicon.png', './icons/mark.png', './icons/wordmark.png', './icons/wordmark-dark.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
