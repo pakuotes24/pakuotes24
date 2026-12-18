@@ -52,6 +52,9 @@ Do this once, on a computer if possible (about 10 minutes):
 
 1. Create a free account at supabase.com → **New project**. Pick region *EU (Frankfurt)*, choose any database password and save it.
 2. Open **SQL Editor** → **New query**, paste all of `supabase.sql`, press **Run**.
+   If it fails with *"Expected: an object type after CREATE, found: function"*, run only parts 1 and 3 of the file. Then create the function and trigger in the dashboard:
+   - **Database → Functions → Create a new function**: name `records_touch`, schema `public`, return type `trigger`, language `plpgsql`, no arguments, definition = the `begin … end;` block from part 2.
+   - **Database → Triggers → Create a new trigger**: name `records_touch`, table `records`, events *Insert* and *Update*, type *Before*, orientation *Row*, function `records_touch`.
 3. Open **Authentication → Users → Add user → Create new user**. Enter your email and a password, and tick "Auto confirm user".
 4. Open **Authentication → Sign In / Providers** and turn **off** "Allow new users to sign up", so nobody else can create an account.
 5. Open **Project Settings → API** (or **Data API / API Keys**) and copy:

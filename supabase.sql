@@ -1,5 +1,10 @@
 -- Pakuotes24: vienkartinis Supabase paruošimas.
 -- Nukopijuokite viską į Supabase → SQL Editor → New query → Run.
+-- Jei gaunate klaidą "Expected: an object type after CREATE, found: function",
+-- paleiskite tik 1 ir 3 dalis, o funkciją ir trigerį (2 dalis) sukurkite per
+-- Database → Functions ir Database → Triggers (žr. README.md).
+
+-- 1 dalis: lentelė
 
 create table if not exists public.records (
   id          text primary key,
@@ -13,6 +18,7 @@ create table if not exists public.records (
 
 create index if not exists records_user_server_at on public.records (user_id, server_at);
 
+-- 2 dalis: funkcija ir trigeris.
 -- Serveris pats pažymi, kada įrašas pasikeitė, ir neleidžia senesnei versijai perrašyti naujesnės.
 create or replace function public.records_touch() returns trigger
 language plpgsql as $$
@@ -28,6 +34,7 @@ drop trigger if exists records_touch on public.records;
 create trigger records_touch before insert or update on public.records
   for each row execute function public.records_touch();
 
+-- 3 dalis: prieigos taisyklės.
 -- Kiekvienas vartotojas mato tik savo duomenis.
 alter table public.records enable row level security;
 
