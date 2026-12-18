@@ -232,6 +232,8 @@ async function rest(path, { method = 'GET', body, prefer } = {}) {
     const j = await r.json().catch(() => ({}));
     if (j.code === '42P01' || j.code === 'PGRST205' || /records/.test(j.message || '') && /not find|does not exist/i.test(j.message || ''))
       throw new Error('Duomenų bazėje nėra lentelės „records“. Paleiskite supabase.sql per Supabase → SQL Editor.');
+    if (j.code === '42501')
+      throw new Error('Trūksta teisių lentelei „records“. Supabase → SQL Editor paleiskite: grant select, insert, update, delete on table public.records to authenticated;');
     throw new Error(j.message || 'Serverio klaida ' + r.status);
   }
   return method === 'GET' ? r.json() : null;

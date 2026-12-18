@@ -35,6 +35,9 @@ create trigger records_touch before insert or update on public.records
   for each row execute function public.records_touch();
 
 -- 3 dalis: prieigos taisyklės.
+-- Nauji Supabase projektai patys nesuteikia teisių naujoms lentelėms, todėl suteikiame jas aiškiai.
+grant select, insert, update, delete on table public.records to authenticated;
+
 -- Kiekvienas vartotojas mato tik savo duomenis.
 alter table public.records enable row level security;
 
