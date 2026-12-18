@@ -2,11 +2,11 @@
 //
 // Visi duomenys laikomi kaip "įrašai" (records): { id, kind, createdAt, updatedAt, deleted, ...laukai }.
 // kind reikšmės:
-//   product   – prekė (dydis, SKU, savikaina, pakuočių kainos)
+//   product   – prekė (dydis, SKU, savikaina, pakuočių kainos, nebūtini: name – pavadinimas svetainėje, photoId – nuotrauka (file))
 //   sale      – pardavimas
 //   purchase  – pirkimas iš tiekėjo
 //   adjust    – likučio koregavimas (inventorizacija, pradinis likutis)
-//   file      – sąskaitos nuotrauka / PDF (atskirai, kad sąrašai būtų lengvi)
+//   file      – sąskaitos ar prekės nuotrauka / PDF (atskirai, kad sąrašai būtų lengvi)
 //   settings  – bendri nustatymai (id: "settings")
 // Antram etapui rezervuota: customer, lead, expense, invoice.
 //
