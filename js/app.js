@@ -807,7 +807,7 @@ function openProductSheet(existing) {
     hints();
     function showPhoto() {
       const ph = newPhoto || photo;
-      $('#p-photo', sheet).innerHTML = ph ? `<div class="file-prev"><img src="${ph.dataUrl}" alt="Prekės nuotrauka">
+      $('#p-photo', sheet).innerHTML = ph ? `<div class="file-prev"><img src="${esc(ph.dataUrl)}" alt="Prekės nuotrauka">
         <button type="button" class="btn small" id="p-rmphoto">Pašalinti</button></div>` : '';
       $('#p-rmphoto', sheet)?.addEventListener('click', () => { newPhoto = null; photo = null; showPhoto(); });
     }
@@ -895,7 +895,7 @@ function openPurchaseSheet(existing) {
     function showFile() {
       const fl = newFile || file;
       $('#u-file', sheet).innerHTML = fl ? `<div class="file-prev">
-        ${fl.mime?.startsWith('image/') ? `<img src="${fl.dataUrl}" alt="Sąskaita">` : `<div class="pdf">${icon('file')} ${esc(fl.name || 'PDF')}</div>`}
+        ${fl.mime?.startsWith('image/') ? `<img src="${esc(fl.dataUrl)}" alt="Sąskaita">` : `<div class="pdf">${icon('file')} ${esc(fl.name || 'PDF')}</div>`}
         <button type="button" class="btn small" id="u-rmfile">Pašalinti</button></div>` : '';
       $('#u-rmfile', sheet)?.addEventListener('click', () => { newFile = null; file = null; showFile(); });
     }
@@ -973,6 +973,7 @@ async function photoToStored(file) {
   if (dataUrl.length > 2.5 * 1024 * 1024) throw new Error('Nuotrauka per didelė');
   return { name: file.name, mime, dataUrl };
 }
+const PDF = 'application/pdf';
 async function fileToStored(file, max = 1600) {
   if (file.type.startsWith('image/')) {
     const img = await loadImg(file);
@@ -986,13 +987,17 @@ async function fileToStored(file, max = 1600) {
     return { name: file.name, mime: 'image/jpeg', dataUrl: c.toDataURL('image/jpeg', 0.72) };
   }
   if (file.size > 3 * 1024 * 1024) throw new Error('Failas per didelis (daugiausia 3 MB)');
-  return { name: file.name, mime: file.type || 'application/pdf', dataUrl: await readDataURL(file) };
+  // Kai kurie telefonai PDF failo tipo nenurodo, tada žiūrime į pavadinimą.
+  if (file.type ? file.type !== PDF : !/\.pdf$/i.test(file.name)) throw new Error('Galima įkelti tik nuotrauką arba PDF');
+  return { name: file.name, mime: PDF, dataUrl: (await readDataURL(file)).replace(/^data:[^;,]*/, 'data:' + PDF) };
 }
 async function openFileViewer(id) {
   const f = S.get(id);
   if (!f) return toast('Failas nerastas');
+  // Tipas parenkamas čia, ne iš failo: HTML ar SVG faile galėtų būti kodo.
+  const type = /^data:(image\/(?:png|jpeg|webp|gif))[;,]/i.exec(f.dataUrl || '')?.[1] || PDF;
   const blob = await (await fetch(f.dataUrl)).blob();
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(new Blob([blob], { type }));
   window.open(url, '_blank');
 }
 
